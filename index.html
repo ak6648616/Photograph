@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passport Photo Sheet Maker — 6 in 1 Line</title>
+  <style>
+    /* Reset & Design Tokens */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --border: #e5e7eb;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #dbeafe;
+    }
+
+    /* Main Layout */
+    main {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 960px) {
+      main {
+        grid-template-columns: 440px 1fr;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    /* Upload Dropzone */
+    .dropzone {
+      border: 2px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface-alt);
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .dropzone svg {
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .dropzone p {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .dropzone span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Cropper Area */
+    .cropper-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .cropper-wrap.active {
+      display: block;
+    }
+
+    .cropper-stage {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      background: #1f2937;
+      border-radius: 10px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      background-image:
+        linear-gradient(45deg, #2d3748 25%, transparent 25%),
+        linear-gradient(-45deg, #2d3748 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2d3748 75%),
+        linear-gradient(-45deg, transparent 75%, #2d3748 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    .cropper-stage:active {
+      cursor: grabbing;
+    }
+
+    #cropCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .crop-controls {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .slider-row label {
+      font-weight: 600;
+      min-width: 46px;
+    }
+
+    .zoom-step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .zoom-step-btn:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .zoom-step-btn:active {
+      transform: scale(0.95);
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .hint-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Controls Grid */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .toggle-row {
+      grid-column: span 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Photo Set Presets */
+    .presets-section {
+      margin-bottom: 14px;
+    }
+
+    .presets-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .preset-pills {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      border-radius: 9px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn strong {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .preset-btn span {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    .preset-btn.active span {
+      color: #dbeafe;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.15s, transform 0.1s, border-color 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: #d1d5db;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .actions-bar .btn {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    /* Right Column: Live A4 Preview */
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .a4-container {
+      background: #e5e7eb;
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    .a4-paper {
+      width: 100%;
+      max-width: 680px;
+      aspect-ratio: 210 / 297;
+      background: #ffffff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #sheetPreviewCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: #374151;
+    }
+
+    .stats-bar strong {
+      color: var(--text);
+    }
+
+    .status-msg {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      display: none;
+      margin-top: 12px;
+    }
+
+    .status-msg.info {
+      display: block;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .status-msg.warn {
+      display: block;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    /* Dedicated Print Area (hidden on screen, shown only when printing) */
+    #printSheet {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      header, main {
+        display: none !important;
+      }
+
+      #printSheet {
+        display: flex !important;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        width: 21cm;
+        padding: 0.14in 0.13in 0.15in 0.11in;
+        box-sizing: border-box;
+      }
+
+      #printSheet .print-row {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: center;
+      }
+
+      #printSheet img {
+        display: block;
+        flex-shrink: 0;
+        box-sizing: border-box;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+          </svg>
+        </div>
+        <div>
+          <h1>Passport Photo Sheet Maker</h1>
+          <p>Crop once &amp; auto-generate a 6, 12, 24, 36, or 42-photo printable A4 sheet</p>
+        </div>
+      </div>
+      <span class="badge" id="headerBadge">Default: 3.3 cm × 3.8 cm &bull; 1200 DPI</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main>
+    <!-- Left Column: Upload, Crop & Settings -->
+    <section class="left-column" style="display: flex; flex-direction: column; gap: 20px;">
+
+      <!-- Step 1: Upload & Crop -->
+      <div class="card">
+        <div class="card-title">
+          <span><span class="step-num">1</span>Upload &amp; Crop Photo</span>
+          <button id="changePhotoBtn" class="btn btn-outline btn-sm" style="display: none;">Change Photo</button>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden />
+
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload photo">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <p>Click or drag &amp; drop a photo here</p>
+          <span>Supports JPG, PNG, WebP (works offline)</span>
+        </div>
+
+        <!-- Interactive Cropper -->
+        <div id="cropperWrap" class="cropper-wrap">
+          <div id="cropperStage" class="cropper-stage">
+            <canvas id="cropCanvas"></canvas>
+          </div>
+          <div class="crop-controls">
+            <div class="slider-row">
+              <label for="zoomSlider">Zoom</label>
+              <button type="button" id="zoomOutBtn" class="zoom-step-btn" title="Zoom out" aria-label="Zoom out">−</button>
+              <input type="range" id="zoomSlider" min="0.5" max="4" step="0.01" value="1" />
+              <button type="button" id="zoomInBtn" class="zoom-step-btn" title="Zoom in" aria-label="Zoom in">+</button>
+              <span id="zoomVal" style="min-width: 42px; text-align: right; font-variant-numeric: tabular-nums;">100%</span>
+            </div>
+            <div class="hint-text">
+              <span id="cropHintText">Drag to pan &bull; Scroll or pinch to zoom.</span>
+              <button type="button" id="resetCropBtn" class="btn btn-outline btn-sm">Reset</button>
+            </div>
+            <div class="toggle-row" style="margin-top: 2px;">
+              <label for="freeCropToggle">Free Custom Crop (drag corners &amp; edges)</label>
+              <input type="checkbox" id="freeCropToggle" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Layout & Dimension Controls -->
+      <div class="card">
+        <div class="card-title">
+          <span><span class="step-num">2</span>Dimension &amp; Layout Settings</span>
+        </div>
+
+        <div class="presets-section">
+          <span class="presets-label">Photo Size Preset</span>
+          <div class="preset-pills" style="grid-template-columns: repeat(2, 1fr);" role="group" aria-label="Photo size presets">
+            <button type="button" class="preset-btn size-preset-btn active" data-size="3.3x3.8" data-w="3.3" data-h="3.8" data-cols="6" data-sets="6,12,24,36,42">
+              <strong>3.3 × 3.8 cm</strong>
+              <span>6 per row (6–42)</span>
+            </button>
+            <button type="button" class="preset-btn size-preset-btn" data-size="3.5x4.5" data-w="3.5" data-h="4.5" data-cols="5" data-sets="5,10,15,30,36">
+              <strong>3.5 × 4.5 cm</strong>
+              <span>5 per row (5–36)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="presets-section">
+          <span class="presets-label" id="presetsLabel">Quick Photo Set Presets (rows of 6)</span>
+          <div class="preset-pills" id="setPresetsContainer" role="group" aria-label="Photo set presets">
+            <button type="button" class="preset-btn active" data-count="6">
+              <strong>6</strong>
+              <span>6 × 1</span>
+            </button>
+            <button type="button" class="preset-btn" data-count="12">
+              <strong>12</strong>
+              <span>6 × 2</span>
+            </button>
+            <button type="button" class="preset-btn" data-count="24">
+              <strong>24</strong>
+              <span>6 × 4</span>
+            </button>
+            <button type="button" class="preset-btn" data-count="36">
+              <strong>36</strong>
+              <span>6 × 6</span>
+            </button>
+            <button type="button" class="preset-btn" data-count="42">
+              <strong>42</strong>
+              <span>6 × 7</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="gapSpacing">Gap Spacing (mm) — Scissor Cut</label>
+            <input type="number" id="gapSpacing" value="0.9" min="0" max="20" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="bgColor">Photo Background</label>
+            <select id="bgColor">
+              <option value="#ffffff" selected>White (#FFFFFF)</option>
+              <option value="transparent">Transparent</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="exportDpi">Export DPI (A4 Sheet)</label>
+            <select id="exportDpi">
+              <option value="300">300 DPI (Fast)</option>
+              <option value="600">600 DPI (High)</option>
+              <option value="1200" selected>1200 DPI (Ultra-Sharp)</option>
+            </select>
+          </div>
+          <div class="toggle-row">
+            <label for="borderToggle">Add crisp dark black cutting border</label>
+            <input type="checkbox" id="borderToggle" checked />
+          </div>
+          <div class="field" style="grid-column: span 2;">
+            <label for="borderWidth">Border Stroke Width (px): <strong id="borderWidthVal">3 px</strong></label>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <input type="range" id="borderWidth" min="1" max="10" step="1" value="3" style="flex: 1; accent-color: var(--primary); cursor: pointer;" />
+              <input type="number" id="borderWidthNum" min="1" max="10" step="1" value="3" style="width: 64px; text-align: center;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-bar" id="statsBar" style="margin-top: 14px;">
+          <span>Each photo: <strong id="statSize">3.3 × 3.8 cm</strong></span>
+          <span>Grid: <strong id="statGrid">6 × 1 (6 photos)</strong></span>
+          <span>Size: <strong id="statSheetSize">20.30 × 3.80 cm</strong> / 21.0 × 29.7 cm</span>
+          <span>Export: <strong id="statExportDpi">1200 DPI (9921 × 14031 px)</strong></span>
+        </div>
+
+        <div class="actions-bar">
+          <button id="downloadSheetBtn" class="btn btn-primary" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download Print Sheet (PNG)
+          </button>
+
+          <button id="downloadSingleBtn" class="btn btn-outline" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <path d="m21 15-5-5L5 21" />
+            </svg>
+            Download Single Photo (PNG)
+          </button>
+
+          <button id="printBtn" class="btn btn-accent" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            Print Directly
+          </button>
+        </div>
+
+        <div id="statusMsg" class="status-msg info"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Live A4 Preview -->
+    <section class="preview-panel">
+      <div class="card">
+        <div class="card-title">
+          <span><span class="step-num">3</span>Live A4 Sheet Preview (21.0 × 29.7 cm)</span>
+        </div>
+        <div id="layoutWarning" class="status-msg warn" style="margin-top: 0; margin-bottom: 12px;"></div>
+        <div class="a4-container">
+          <div class="a4-paper">
+            <canvas id="sheetPreviewCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hidden container populated for @media print -->
+  <div id="printSheet" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      // Constants for A4 at 300 DPI
+      const A4_WIDTH_CM = 21.0;
+      const A4_HEIGHT_CM = 29.7;
+      const CM_TO_INCH = 1 / 2.54;
+      const INCH_TO_CM = 2.54;
+
+      // Exact page margins from screenshot: Top 0.14", Right 0.13", Bottom 0.15", Left 0.11"
+      const MARGIN_TOP_CM = 0.14 * INCH_TO_CM;
+      const MARGIN_RIGHT_CM = 0.13 * INCH_TO_CM;
+      const MARGIN_BOTTOM_CM = 0.15 * INCH_TO_CM;
+      const MARGIN_LEFT_CM = 0.11 * INCH_TO_CM;
+
+      function getPxPerCm(dpi) {
+        return dpi * CM_TO_INCH;
+      }
+
+      // DOM Elements
+      const fileInput = document.getElementById("fileInput");
+      const dropzone = document.getElementById("dropzone");
+      const changePhotoBtn = document.getElementById("changePhotoBtn");
+      const cropperWrap = document.getElementById("cropperWrap");
+      const cropperStage = document.getElementById("cropperStage");
+      const cropCanvas = document.getElementById("cropCanvas");
+      const cropCtx = cropCanvas.getContext("2d");
+
+      const zoomSlider = document.getElementById("zoomSlider");
+      const zoomOutBtn = document.getElementById("zoomOutBtn");
+      const zoomInBtn = document.getElementById("zoomInBtn");
+      const zoomVal = document.getElementById("zoomVal");
+      const resetCropBtn = document.getElementById("resetCropBtn");
+      const freeCropToggle = document.getElementById("freeCropToggle");
+      const cropHintText = document.getElementById("cropHintText");
+
+      const gapSpacingInput = document.getElementById("gapSpacing");
+      const bgColorSelect = document.getElementById("bgColor");
+      const exportDpiSelect = document.getElementById("exportDpi");
+      const borderToggle = document.getElementById("borderToggle");
+      const borderWidthInput = document.getElementById("borderWidth");
+      const borderWidthNum = document.getElementById("borderWidthNum");
+      const borderWidthVal = document.getElementById("borderWidthVal");
+      const sizePresetBtns = document.querySelectorAll(".size-preset-btn");
+      const setPresetsContainer = document.getElementById("setPresetsContainer");
+      const presetsLabel = document.getElementById("presetsLabel");
+      const headerBadge = document.getElementById("headerBadge");
+
+      const sheetPreviewCanvas = document.getElementById("sheetPreviewCanvas");
+      const previewCtx = sheetPreviewCanvas.getContext("2d");
+      const layoutWarning = document.getElementById("layoutWarning");
+      const statusMsg = document.getElementById("statusMsg");
+
+      const statSize = document.getElementById("statSize");
+      const statGrid = document.getElementById("statGrid");
+      const statSheetSize = document.getElementById("statSheetSize");
+      const statExportDpi = document.getElementById("statExportDpi");
+      const downloadSheetBtn = document.getElementById("downloadSheetBtn");
+      const downloadSingleBtn = document.getElementById("downloadSingleBtn");
+      const printBtn = document.getElementById("printBtn");
+      const printSheet = document.getElementById("printSheet");
+
+      // App State
+      const state = {
+        img: null,
+        imgName: "passport_photo",
+        widthCm: 3.3,
+        heightCm: 3.8,
+        cols: 6,
+        totalCopies: 6,
+        activeColsPreset: 6,
+        zoom: 1,
+        baseScale: 1,
+        offsetX: 0, // relative to crop box center
+        offsetY: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        startOffsetX: 0,
+        startOffsetY: 0,
+        pinchStartDist: 0,
+        pinchStartZoom: 1,
+        freeCrop: false,
+        customBox: null, // { x, y, w, h } in cropCanvas pixel coordinates
+        activeHandle: null, // 'nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'
+        startBox: null
+      };
+
+      const ZOOM_MIN = 0.5;
+      const ZOOM_MAX = 4.0;
+      const STORAGE_KEY = "passportPhotoMaker_settings_v1";
+
+      // Save current dimension & layout settings to localStorage
+      function saveSettings() {
+        try {
+          const data = {
+            widthCm: state.widthCm,
+            heightCm: state.heightCm,
+            cols: state.cols,
+            totalCopies: state.totalCopies,
+            activeColsPreset: state.activeColsPreset,
+            gapMm: gapSpacingInput.value,
+            bgColor: bgColorSelect.value,
+            exportDpi: exportDpiSelect.value,
+            showBorder: borderToggle.checked,
+            borderWidthPx: borderWidthInput.value,
+            freeCrop: freeCropToggle.checked
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          // Ignore storage errors (e.g., private browsing)
+        }
+      }
+
+      // Restore saved dimension & layout settings from localStorage
+      function loadSavedSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (!data || typeof data !== "object") return;
+
+          if (typeof data.widthCm === "number") state.widthCm = data.widthCm;
+          if (typeof data.heightCm === "number") state.heightCm = data.heightCm;
+          if (typeof data.cols === "number") state.cols = data.cols;
+          if (typeof data.totalCopies === "number") state.totalCopies = data.totalCopies;
+          if (typeof data.activeColsPreset === "number") state.activeColsPreset = data.activeColsPreset;
+
+          if (data.gapMm !== undefined) gapSpacingInput.value = data.gapMm;
+          if (data.bgColor !== undefined) bgColorSelect.value = data.bgColor;
+          if (data.exportDpi !== undefined) exportDpiSelect.value = data.exportDpi;
+          if (typeof data.showBorder === "boolean") borderToggle.checked = data.showBorder;
+          if (data.borderWidthPx !== undefined) {
+            const bw = Math.max(1, Math.min(10, parseInt(data.borderWidthPx, 10) || 3));
+            borderWidthInput.value = String(bw);
+            borderWidthNum.value = String(bw);
+            borderWidthVal.textContent = `${bw} px`;
+          }
+          if (typeof data.freeCrop === "boolean") {
+            freeCropToggle.checked = data.freeCrop;
+            state.freeCrop = data.freeCrop;
+            cropHintText.textContent = data.freeCrop
+              ? "Drag blue corners/edges to crop freely • Drag inside to pan."
+              : "Drag to pan • Scroll or pinch to zoom.";
+          }
+
+          // Highlight matching size preset button and rebuild set buttons
+          let matchedSets = [6, 12, 24, 36, 42];
+          let matchedCols = state.cols;
+          sizePresetBtns.forEach((btn) => {
+            const w = parseFloat(btn.dataset.w);
+            const h = parseFloat(btn.dataset.h);
+            const isMatch = Math.abs(w - state.widthCm) < 0.01 && Math.abs(h - state.heightCm) < 0.01;
+            btn.classList.toggle("active", isMatch);
+            if (isMatch) {
+              matchedCols = parseInt(btn.dataset.cols, 10) || 6;
+              matchedSets = (btn.dataset.sets || "6,12,24,36,42").split(",").map((n) => parseInt(n, 10));
+            }
+          });
+          renderSetPresetButtons(matchedSets, matchedCols, state.totalCopies);
+        } catch (err) {
+          // Ignore malformed storage data
+        }
+      }
+
+      // Helper: Apply a new zoom value anchored to the center of the crop box
+      function setZoom(nextZoom) {
+        if (!state.img) return;
+        const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.round(nextZoom * 100) / 100));
+        if (clamped === state.zoom) return;
+
+        // Scale pan offsets proportionally so the point at the center of the crop box stays fixed
+        const ratio = clamped / state.zoom;
+        state.offsetX *= ratio;
+        state.offsetY *= ratio;
+        state.zoom = clamped;
+
+        zoomSlider.value = String(clamped);
+        zoomVal.textContent = `${Math.round(clamped * 100)}%`;
+
+        drawCropper();
+        updatePreview();
+      }
+
+      // Helper: Read current layout settings
+      function getSettings() {
+        const widthCm = Math.max(0.5, parseFloat(state.widthCm) || 3.3);
+        const heightCm = Math.max(0.5, parseFloat(state.heightCm) || 3.8);
+        const cols = Math.max(1, Math.min(12, parseInt(state.cols, 10) || 6));
+        const totalCopies = state.totalCopies;
+        const rows = Math.ceil(totalCopies / cols);
+        const gapMm = Math.max(0, parseFloat(gapSpacingInput.value) || 0);
+        const gapCm = gapMm / 10;
+        const bgColor = bgColorSelect.value;
+        const showBorder = borderToggle.checked;
+        const borderWidthPx = Math.max(1, Math.min(10, parseInt(borderWidthInput.value, 10) || 3));
+        const exportDpi = parseInt(exportDpiSelect.value, 10) || 300;
+        return { widthCm, heightCm, cols, rows, totalCopies, gapMm, gapCm, bgColor, showBorder, borderWidthPx, exportDpi };
+      }
+
+      // Helper: Render dynamic photo set preset buttons based on active size preset
+      function renderSetPresetButtons(sets, cols, activeCount) {
+        presetsLabel.textContent = `Quick Photo Set Presets (rows of ${cols})`;
+        setPresetsContainer.innerHTML = "";
+        sets.forEach((count) => {
+          const rows = Math.ceil(count / cols);
+          const remainder = count % cols;
+          const label = remainder === 0 ? `${cols} × ${rows}` : `${cols} × ${rows - 1} + ${remainder}`;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "preset-btn" + (count === activeCount ? " active" : "");
+          btn.dataset.count = String(count);
+          btn.innerHTML = `<strong>${count}</strong><span>${label}</span>`;
+          btn.addEventListener("click", () => {
+            setPresetsContainer.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.totalCopies = count;
+            state.cols = cols;
+            saveSettings();
+            updatePreview();
+          });
+          setPresetsContainer.appendChild(btn);
+        });
+      }
+
+      // Helper: Compute crop frame rect inside cropper canvas
+      function getCropBox() {
+        const cw = cropCanvas.width;
+        const ch = cropCanvas.height;
+
+        if (state.freeCrop && state.customBox) {
+          return state.customBox;
+        }
+
+        const { widthCm, heightCm } = getSettings();
+        const aspect = widthCm / heightCm;
+
+        const maxW = cw * 0.72;
+        const maxH = ch * 0.80;
+
+        let bw = maxW;
+        let bh = bw / aspect;
+        if (bh > maxH) {
+          bh = maxH;
+          bw = bh * aspect;
+        }
+        return {
+          x: (cw - bw) / 2,
+          y: (ch - bh) / 2,
+          w: bw,
+          h: bh
+        };
+      }
+
+      // Helper: Hit-test corner and edge handles when free crop is enabled
+      function hitTestHandle(px, py) {
+        if (!state.freeCrop || !state.img) return null;
+        const box = getCropBox();
+        const tol = 18 * (window.devicePixelRatio || 1);
+
+        const handles = [
+          { id: "nw", x: box.x, y: box.y },
+          { id: "ne", x: box.x + box.w, y: box.y },
+          { id: "sw", x: box.x, y: box.y + box.h },
+          { id: "se", x: box.x + box.w, y: box.y + box.h },
+          { id: "n", x: box.x + box.w / 2, y: box.y },
+          { id: "s", x: box.x + box.w / 2, y: box.y + box.h },
+          { id: "w", x: box.x, y: box.y + box.h / 2 },
+          { id: "e", x: box.x + box.w, y: box.y + box.h / 2 }
+        ];
+
+        for (const h of handles) {
+          if (Math.hypot(px - h.x, py - h.y) <= tol) {
+            return h.id;
+          }
+        }
+        return null;
+      }
+
+      function getCanvasPoint(clientX, clientY) {
+        const rect = cropCanvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        return {
+          x: (clientX - rect.left) * dpr,
+          y: (clientY - rect.top) * dpr
+        };
+      }
+
+      // Helper: Resize cropper canvas to match its container
+      function resizeCropCanvas() {
+        const rect = cropperStage.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        cropCanvas.width = Math.round(rect.width * window.devicePixelRatio);
+        cropCanvas.height = Math.round(rect.height * window.devicePixelRatio);
+        if (state.img) {
+          computeBaseScale();
+          drawCropper();
+        }
+      }
+
+      // Helper: Fit image to cover the crop box at zoom = 1
+      function computeBaseScale() {
+        if (!state.img) return;
+        const box = getCropBox();
+        const scaleX = box.w / state.img.width;
+        const scaleY = box.h / state.img.height;
+        state.baseScale = Math.max(scaleX, scaleY);
+      }
+
+      // Draw the interactive cropper canvas
+      function drawCropper() {
+        const cw = cropCanvas.width;
+        const ch = cropCanvas.height;
+        cropCtx.clearRect(0, 0, cw, ch);
+
+        if (!state.img) return;
+
+        const box = getCropBox();
+        const scale = state.baseScale * state.zoom;
+        const drawW = state.img.width * scale;
+        const drawH = state.img.height * scale;
+        const centerX = box.x + box.w / 2 + state.offsetX;
+        const centerY = box.y + box.h / 2 + state.offsetY;
+        const drawX = centerX - drawW / 2;
+        const drawY = centerY - drawH / 2;
+
+        // Draw background inside crop box if white selected
+        const { bgColor } = getSettings();
+        if (bgColor !== "transparent") {
+          cropCtx.save();
+          cropCtx.fillStyle = bgColor;
+          cropCtx.fillRect(box.x, box.y, box.w, box.h);
+          cropCtx.restore();
+        }
+
+        // Draw full image
+        cropCtx.drawImage(state.img, drawX, drawY, drawW, drawH);
+
+        // Dark overlay outside crop box (using even-odd fill)
+        cropCtx.save();
+        cropCtx.fillStyle = "rgba(17, 24, 39, 0.62)";
+        cropCtx.beginPath();
+        cropCtx.rect(0, 0, cw, ch);
+        cropCtx.rect(box.x, box.y, box.w, box.h);
+        cropCtx.fill("evenodd");
+        cropCtx.restore();
+
+        // Crop box border
+        cropCtx.save();
+        cropCtx.strokeStyle = "#ffffff";
+        cropCtx.lineWidth = Math.max(2, window.devicePixelRatio * 1.5);
+        cropCtx.strokeRect(box.x, box.y, box.w, box.h);
+
+        // Subtle rule-of-thirds guides
+        cropCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        cropCtx.lineWidth = 1;
+        cropCtx.beginPath();
+        cropCtx.moveTo(box.x + box.w / 3, box.y);
+        cropCtx.lineTo(box.x + box.w / 3, box.y + box.h);
+        cropCtx.moveTo(box.x + (box.w * 2) / 3, box.y);
+        cropCtx.lineTo(box.x + (box.w * 2) / 3, box.y + box.h);
+        cropCtx.moveTo(box.x, box.y + box.h / 3);
+        cropCtx.lineTo(box.x + box.w, box.y + box.h / 3);
+        cropCtx.moveTo(box.x, box.y + (box.h * 2) / 3);
+        cropCtx.lineTo(box.x + box.w, box.y + (box.h * 2) / 3);
+        cropCtx.stroke();
+
+        // Draw corner & edge drag handles in Free Custom Crop mode
+        if (state.freeCrop) {
+          const hs = Math.max(8, (window.devicePixelRatio || 1) * 7);
+          const pts = [
+            [box.x, box.y],
+            [box.x + box.w, box.y],
+            [box.x, box.y + box.h],
+            [box.x + box.w, box.y + box.h],
+            [box.x + box.w / 2, box.y],
+            [box.x + box.w / 2, box.y + box.h],
+            [box.x, box.y + box.h / 2],
+            [box.x + box.w, box.y + box.h / 2]
+          ];
+          cropCtx.fillStyle = "#2563eb";
+          cropCtx.strokeStyle = "#ffffff";
+          cropCtx.lineWidth = Math.max(1.5, (window.devicePixelRatio || 1) * 1.2);
+          pts.forEach(([hx, hy]) => {
+            cropCtx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+            cropCtx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+          });
+        }
+        cropCtx.restore();
+      }
+
+      // Generate high-res cropped single photo canvas at the specified DPI (default 300)
+      function getCroppedPhotoCanvas(dpiOverride) {
+        const { widthCm, heightCm, bgColor } = getSettings();
+        const dpi = dpiOverride || 300;
+        const pxPerCm = getPxPerCm(dpi);
+        const outW = Math.round(widthCm * pxPerCm);
+        const outH = Math.round(heightCm * pxPerCm);
+
+        const off = document.createElement("canvas");
+        off.width = outW;
+        off.height = outH;
+        const ctx = off.getContext("2d");
+
+        if (bgColor !== "transparent") {
+          ctx.fillStyle = bgColor;
+          ctx.fillRect(0, 0, outW, outH);
+        }
+
+        if (!state.img) return off;
+
+        const box = getCropBox();
+        const scale = state.baseScale * state.zoom;
+        const ratio = outW / box.w;
+
+        const drawW = state.img.width * scale * ratio;
+        const drawH = state.img.height * scale * ratio;
+        const centerX = outW / 2 + state.offsetX * ratio;
+        const centerY = outH / 2 + state.offsetY * ratio;
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(state.img, centerX - drawW / 2, centerY - drawH / 2, drawW, drawH);
+
+        return off;
+      }
+
+      // Render A4 sheet onto any target canvas (preview or 300 DPI export)
+      function renderSheetToCanvas(targetCanvas, singlePhotoCanvas, isPreview) {
+        const { widthCm, heightCm, cols, rows, totalCopies, gapCm, bgColor, showBorder, borderWidthPx } = getSettings();
+        const cw = targetCanvas.width;
+        const ch = targetCanvas.height;
+        const pxPerCm = cw / A4_WIDTH_CM;
+
+        const ctx = targetCanvas.getContext("2d");
+        ctx.clearRect(0, 0, cw, ch);
+
+        // A4 page background
+        if (bgColor !== "transparent" || isPreview) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, cw, ch);
+        }
+
+        const photoW = widthCm * pxPerCm;
+        const photoH = heightCm * pxPerCm;
+        const gapPx = gapCm * pxPerCm;
+
+        // Start at exact Left (0.11") and Top (0.14") margins
+        const startX = MARGIN_LEFT_CM * pxPerCm;
+        const startY = MARGIN_TOP_CM * pxPerCm;
+
+        for (let i = 0; i < totalCopies; i++) {
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          const x = startX + col * (photoW + gapPx);
+          const y = startY + row * (photoH + gapPx);
+
+          if (state.img && singlePhotoCanvas) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(singlePhotoCanvas, x, y, photoW, photoH);
+          } else {
+            // Empty placeholder slot
+            ctx.fillStyle = "#f3f4f6";
+            ctx.fillRect(x, y, photoW, photoH);
+            ctx.fillStyle = "#9ca3af";
+            ctx.font = `600 ${Math.max(10, Math.round(photoW * 0.14))}px ${getComputedStyle(document.body).fontFamily}`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(`#${i + 1}`, x + photoW / 2, y + photoH / 2);
+          }
+
+          if (showBorder) {
+            ctx.strokeStyle = "#000000";
+            // Scale stroke relative to A4 canvas width so 7px looks crisp on preview & matches print DPI
+            const strokePx = isPreview
+              ? Math.max(1, Math.round((borderWidthPx * cw) / 2480))
+              : Math.max(1, Math.round((borderWidthPx * cw) / 2480));
+            ctx.lineWidth = strokePx;
+            const half = strokePx / 2;
+            ctx.strokeRect(x + half, y + half, photoW - strokePx, photoH - strokePx);
+          }
+        }
+      }
+
+      // Update live preview, stats, and warnings
+      function updatePreview() {
+        const { widthCm, heightCm, cols, rows, totalCopies, gapCm, exportDpi } = getSettings();
+        const totalRowCm = cols * widthCm + (cols - 1) * gapCm;
+        const totalColCm = rows * heightCm + (rows - 1) * gapCm;
+        const printableW = A4_WIDTH_CM - MARGIN_LEFT_CM - MARGIN_RIGHT_CM;
+        const printableH = A4_HEIGHT_CM - MARGIN_TOP_CM - MARGIN_BOTTOM_CM;
+
+        const outW = Math.round(A4_WIDTH_CM * getPxPerCm(exportDpi));
+        const outH = Math.round(A4_HEIGHT_CM * getPxPerCm(exportDpi));
+
+        statSize.textContent = `${widthCm.toFixed(1)} × ${heightCm.toFixed(1)} cm`;
+        statGrid.textContent = `${cols} × ${rows} (${totalCopies} photos)`;
+        statSheetSize.textContent = `${totalRowCm.toFixed(2)} × ${totalColCm.toFixed(2)} cm`;
+        statExportDpi.textContent = `${exportDpi} DPI (${outW} × ${outH} px)`;
+        headerBadge.textContent = `${widthCm.toFixed(1)} cm × ${heightCm.toFixed(1)} cm • ${exportDpi} DPI`;
+
+        const warnings = [];
+        if (totalRowCm > printableW) {
+          warnings.push(`Row width (${totalRowCm.toFixed(2)} cm) exceeds printable width (${printableW.toFixed(2)} cm).`);
+        }
+        if (totalColCm > printableH) {
+          warnings.push(`Total height (${totalColCm.toFixed(2)} cm) exceeds printable height (${printableH.toFixed(2)} cm).`);
+        }
+
+        if (warnings.length > 0) {
+          layoutWarning.textContent = `Warning: ${warnings.join(" ")} Reduce size, columns, or gap spacing (mm).`;
+          layoutWarning.style.display = "block";
+        } else {
+          layoutWarning.style.display = "none";
+        }
+
+        // Size preview canvas cleanly
+        sheetPreviewCanvas.width = 840;
+        sheetPreviewCanvas.height = Math.round(840 * (A4_HEIGHT_CM / A4_WIDTH_CM));
+
+        const single = state.img ? getCroppedPhotoCanvas() : null;
+        renderSheetToCanvas(sheetPreviewCanvas, single, true);
+      }
+
+      // Load an image file
+      function handleFile(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          showStatus("Please select a valid JPG, PNG, or WebP image file.");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = function () {
+            state.img = img;
+            state.imgName = file.name.replace(/\.[^/.]+$/, "") || "passport_photo";
+            state.zoom = 1;
+            state.offsetX = 0;
+            state.offsetY = 0;
+            zoomSlider.value = "1";
+            zoomVal.textContent = "100%";
+
+            dropzone.style.display = "none";
+            cropperWrap.classList.add("active");
+            changePhotoBtn.style.display = "inline-flex";
+
+            downloadSheetBtn.disabled = false;
+            downloadSingleBtn.disabled = false;
+            printBtn.disabled = false;
+
+            resizeCropCanvas();
+            updatePreview();
+            showStatus("Photo loaded! Drag to adjust framing, then download or print.");
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function showStatus(msg) {
+        statusMsg.textContent = msg;
+        statusMsg.style.display = "block";
+      }
+
+      // Download helper
+      function triggerDownload(canvas, filename) {
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      // Event Listeners: Upload
+      dropzone.addEventListener("click", () => fileInput.click());
+      changePhotoBtn.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Event Listeners: Cropper Drag / Pan (Mouse & Touch)
+      function startDrag(clientX, clientY) {
+        if (!state.img) return;
+        const pt = getCanvasPoint(clientX, clientY);
+        const handle = hitTestHandle(pt.x, pt.y);
+
+        if (handle) {
+          state.activeHandle = handle;
+          state.isDragging = false;
+          state.dragStartX = pt.x;
+          state.dragStartY = pt.y;
+          state.startBox = { ...getCropBox() };
+          return;
+        }
+
+        state.activeHandle = null;
+        state.isDragging = true;
+        state.dragStartX = clientX;
+        state.dragStartY = clientY;
+        state.startOffsetX = state.offsetX;
+        state.startOffsetY = state.offsetY;
+      }
+
+      function moveDrag(clientX, clientY) {
+        if (!state.img) return;
+
+        // Resizing free custom crop box
+        if (state.activeHandle && state.startBox) {
+          const pt = getCanvasPoint(clientX, clientY);
+          const dx = pt.x - state.dragStartX;
+          const dy = pt.y - state.dragStartY;
+          const b = { ...state.startBox };
+          const minSize = 40 * (window.devicePixelRatio || 1);
+          const cw = cropCanvas.width;
+          const ch = cropCanvas.height;
+
+          if (state.activeHandle.includes("w")) {
+            const newX = Math.max(0, Math.min(b.x + b.w - minSize, b.x + dx));
+            b.w = b.x + b.w - newX;
+            b.x = newX;
+          }
+          if (state.activeHandle.includes("e")) {
+            b.w = Math.max(minSize, Math.min(cw - b.x, b.w + dx));
+          }
+          if (state.activeHandle.includes("n")) {
+            const newY = Math.max(0, Math.min(b.y + b.h - minSize, b.y + dy));
+            b.h = b.y + b.h - newY;
+            b.y = newY;
+          }
+          if (state.activeHandle.includes("s")) {
+            b.h = Math.max(minSize, Math.min(ch - b.y, b.h + dy));
+          }
+
+          state.customBox = b;
+          drawCropper();
+          updatePreview();
+          return;
+        }
+
+        // Hover cursor hint over handles
+        if (!state.isDragging && state.freeCrop) {
+          const pt = getCanvasPoint(clientX, clientY);
+          const h = hitTestHandle(pt.x, pt.y);
+          const cursorMap = {
+            nw: "nwse-resize", se: "nwse-resize",
+            ne: "nesw-resize", sw: "nesw-resize",
+            n: "ns-resize", s: "ns-resize",
+            e: "ew-resize", w: "ew-resize"
+          };
+          cropperStage.style.cursor = h ? cursorMap[h] : "grab";
+        }
+
+        if (!state.isDragging) return;
+        const dpr = window.devicePixelRatio || 1;
+        state.offsetX = state.startOffsetX + (clientX - state.dragStartX) * dpr;
+        state.offsetY = state.startOffsetY + (clientY - state.dragStartY) * dpr;
+        drawCropper();
+        updatePreview();
+      }
+
+      function endDrag() {
+        state.isDragging = false;
+        state.activeHandle = null;
+        state.startBox = null;
+      }
+
+      cropperStage.addEventListener("mousedown", (e) => startDrag(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
+      window.addEventListener("mouseup", endDrag);
+
+      cropperStage.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener("touchmove", (e) => {
+        if ((state.isDragging || state.activeHandle) && e.touches.length === 1) {
+          moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener("touchend", (e) => {
+        if (e.touches.length === 0) {
+          endDrag();
+          state.pinchStartDist = 0;
+        }
+      });
+
+      // Pinch-to-zoom for two-finger touch gestures on the cropper canvas
+      function getTouchDistance(t1, t2) {
+        const dx = t1.clientX - t2.clientX;
+        const dy = t1.clientY - t2.clientY;
+        return Math.hypot(dx, dy);
+      }
+
+      cropperStage.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2 && state.img) {
+          e.preventDefault();
+          endDrag();
+          state.pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+          state.pinchStartZoom = state.zoom;
+        }
+      }, { passive: false });
+
+      cropperStage.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2 && state.img && state.pinchStartDist > 0) {
+          e.preventDefault();
+          const currentDist = getTouchDistance(e.touches[0], e.touches[1]);
+          const scaleFactor = currentDist / state.pinchStartDist;
+          setZoom(state.pinchStartZoom * scaleFactor);
+        }
+      }, { passive: false });
+
+      // Zoom Slider (real-time input event)
+      zoomSlider.addEventListener("input", (e) => {
+        setZoom(parseFloat(e.target.value));
+      });
+
+      // Zoom Step Buttons (− and +)
+      zoomOutBtn.addEventListener("click", () => {
+        setZoom(state.zoom - 0.1);
+      });
+
+      zoomInBtn.addEventListener("click", () => {
+        setZoom(state.zoom + 0.1);
+      });
+
+      // Mouse Wheel Zoom directly over the cropper canvas
+      cropperStage.addEventListener("wheel", (e) => {
+        if (!state.img) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.1 : -0.1;
+        setZoom(state.zoom + delta);
+      }, { passive: false });
+
+      // Reset Crop Button
+      resetCropBtn.addEventListener("click", () => {
+        if (!state.img) return;
+        state.zoom = 1;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        zoomSlider.value = "1";
+        zoomVal.textContent = "100%";
+        if (state.freeCrop) {
+          state.customBox = null;
+          state.customBox = { ...getCropBox() };
+        }
+        computeBaseScale();
+        drawCropper();
+        updatePreview();
+      });
+
+      // Toggle Free Custom Crop Mode
+      freeCropToggle.addEventListener("change", () => {
+        state.freeCrop = freeCropToggle.checked;
+        if (state.freeCrop) {
+          state.customBox = null;
+          state.customBox = { ...getCropBox() };
+          cropHintText.textContent = "Drag blue corners/edges to crop freely • Drag inside to pan.";
+        } else {
+          state.customBox = null;
+          cropHintText.textContent = "Drag to pan • Scroll or pinch to zoom.";
+          cropperStage.style.cursor = "grab";
+        }
+        saveSettings();
+        if (state.img) {
+          drawCropper();
+          updatePreview();
+        }
+      });
+
+      // Photo size preset clicks (3.3×3.8 cm and 3.5×4.5 cm)
+      sizePresetBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sizePresetBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          const w = parseFloat(btn.dataset.w) || 3.3;
+          const h = parseFloat(btn.dataset.h) || 3.8;
+          const cols = parseInt(btn.dataset.cols, 10) || 6;
+          const sets = (btn.dataset.sets || "6,12,24,36,42").split(",").map((n) => parseInt(n, 10));
+
+          state.widthCm = w;
+          state.heightCm = h;
+          state.cols = cols;
+          state.activeColsPreset = cols;
+          state.totalCopies = sets[0];
+
+          renderSetPresetButtons(sets, cols, state.totalCopies);
+          saveSettings();
+
+          if (state.img) {
+            computeBaseScale();
+            drawCropper();
+          }
+          updatePreview();
+        });
+      });
+
+      // Initial binding for default 6, 12, 24, 36, 42 buttons
+      renderSetPresetButtons([6, 12, 24, 36, 42], 6, state.totalCopies);
+
+      // Restore any previously saved dimensions/settings from localStorage
+      loadSavedSettings();
+
+      // Sync Border Stroke Width slider and number input
+      function syncBorderWidth(val) {
+        const clamped = Math.max(1, Math.min(10, parseInt(val, 10) || 3));
+        borderWidthInput.value = String(clamped);
+        borderWidthNum.value = String(clamped);
+        borderWidthVal.textContent = `${clamped} px`;
+        saveSettings();
+        updatePreview();
+      }
+      borderWidthInput.addEventListener("input", (e) => syncBorderWidth(e.target.value));
+      borderWidthNum.addEventListener("input", (e) => syncBorderWidth(e.target.value));
+      borderWidthNum.addEventListener("change", (e) => syncBorderWidth(e.target.value));
+
+      // Dimension & layout inputs
+      [gapSpacingInput, bgColorSelect, exportDpiSelect, borderToggle].forEach((el) => {
+        el.addEventListener("input", () => {
+          if (state.img) {
+            computeBaseScale();
+            drawCropper();
+          }
+          updatePreview();
+        });
+        el.addEventListener("change", () => {
+          if (state.img) {
+            computeBaseScale();
+            drawCropper();
+          }
+          updatePreview();
+        });
+      });
+
+      // Export: Download Print Sheet (PNG) at selected DPI (300 / 600 / 1200)
+      downloadSheetBtn.addEventListener("click", () => {
+        if (!state.img) return;
+        const { totalCopies, widthCm, heightCm, exportDpi } = getSettings();
+
+        downloadSheetBtn.disabled = true;
+        showStatus(`Generating ${exportDpi} DPI A4 print sheet... Please wait.`);
+
+        // Yield to UI so the status message renders before heavy canvas work
+        setTimeout(() => {
+          try {
+            const pxPerCm = getPxPerCm(exportDpi);
+            const targetW = Math.round(A4_WIDTH_CM * pxPerCm);
+            const targetH = Math.round(A4_HEIGHT_CM * pxPerCm);
+
+            const single = getCroppedPhotoCanvas(exportDpi);
+            const sheet = document.createElement("canvas");
+            sheet.width = targetW;
+            sheet.height = targetH;
+
+            if (sheet.width !== targetW || sheet.height !== targetH) {
+              throw new Error("Canvas size limit exceeded in this browser.");
+            }
+
+            renderSheetToCanvas(sheet, single, false);
+            const dataUrl = sheet.toDataURL("image/png");
+            if (!dataUrl || dataUrl === "data:,") {
+              throw new Error("Browser could not encode the ultra-high resolution PNG.");
+            }
+
+            const link = document.createElement("a");
+            link.download = `${state.imgName}_${totalCopies}photos_${widthCm}x${heightCm}cm_A4_${exportDpi}dpi.png`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showStatus(`Downloaded ${exportDpi} DPI A4 print sheet PNG (${totalCopies} photos, ${targetW} × ${targetH} px)!`);
+          } catch (err) {
+            showStatus(`Could not export at ${exportDpi} DPI (${err.message}). Try 600 DPI or 300 DPI for this device.`);
+          } finally {
+            downloadSheetBtn.disabled = false;
+          }
+        }, 50);
+      });
+
+      // Export: Download Single Cropped Photo (PNG)
+      downloadSingleBtn.addEventListener("click", () => {
+        if (!state.img) return;
+        const { widthCm, heightCm, exportDpi } = getSettings();
+        const single = getCroppedPhotoCanvas(exportDpi);
+        triggerDownload(single, `${state.imgName}_cropped_${widthCm}x${heightCm}cm_${exportDpi}dpi.png`);
+        showStatus(`Downloaded single cropped passport photo PNG (${exportDpi} DPI)!`);
+      });
+
+      // Export: Print Directly using exact physical cm dimensions
+      printBtn.addEventListener("click", () => {
+        if (!state.img) return;
+        const { widthCm, heightCm, cols, rows, totalCopies, gapCm, showBorder, borderWidthPx } = getSettings();
+        const singleCanvas = getCroppedPhotoCanvas(300);
+
+        // Bake the black border directly onto the image canvas so every printer/browser renders it
+        if (showBorder) {
+          const sctx = singleCanvas.getContext("2d");
+          const strokePx = Math.max(1, Math.round((borderWidthPx * 300) / 96));
+          sctx.strokeStyle = "#000000";
+          sctx.lineWidth = strokePx;
+          const half = strokePx / 2;
+          sctx.strokeRect(half, half, singleCanvas.width - strokePx, singleCanvas.height - strokePx);
+        }
+
+        const singleDataUrl = singleCanvas.toDataURL("image/png");
+
+        printSheet.innerHTML = "";
+        printSheet.style.gap = `${gapCm}cm`;
+
+        let rendered = 0;
+        for (let r = 0; r < rows; r++) {
+          const rowDiv = document.createElement("div");
+          rowDiv.className = "print-row";
+          rowDiv.style.gap = `${gapCm}cm`;
+
+          for (let c = 0; c < cols && rendered < totalCopies; c++) {
+            const img = document.createElement("img");
+            img.src = singleDataUrl;
+            img.style.width = `${widthCm}cm`;
+            img.style.height = `${heightCm}cm`;
+            img.style.border = "none";
+            rowDiv.appendChild(img);
+            rendered++;
+          }
+          printSheet.appendChild(rowDiv);
+        }
+
+        // Wait briefly for images to decode before opening print dialog
+        setTimeout(() => window.print(), 100);
+      });
+
+      // Keep cropper responsive on window resize
+      window.addEventListener("resize", () => {
+        if (state.img) resizeCropCanvas();
+      });
+
+      // Initial preview render with placeholder slots
+      updatePreview();
+    })();
+  </script>
+</body>
+</html>
